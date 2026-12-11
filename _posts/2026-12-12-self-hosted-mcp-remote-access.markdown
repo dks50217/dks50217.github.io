@@ -60,6 +60,8 @@ if (!_keys.IsConfigured && !_access.IsConfigured)
 
 Tunnel 不用在路由器開 port，家裡 IP 也不會曝光，但**一定要指到有驗證的那個 port**
 
+用 API 改 Tunnel 路由要注意設定是整份覆寫，先 GET 全部路由、只插一條新的再 PUT，不然原本的路由會被蓋掉
+
 ## OAuth：交給 Cloudflare Access
 
 發 API key 也能用，但每來一個人就要產生 key、私訊、改檔案
@@ -98,6 +100,11 @@ var result = await _handler.ValidateTokenAsync(token, new TokenValidationParamet
 
 OAuth 和 key 用**不同網域**：OAuth 那個網域整個在 Access 後面，只支援 key 的用戶端走另一個，兩邊互不影響
 
+<p align="center">
+  <img src="../assets/img/MCP/remote-duet.png" alt="Claude Duet" height="560"/>
+  <img src="../assets/img/MCP/remote-muse.png" alt="Meta Muse" height="560"/>
+</p>
+
 ## API Key：給不支援 OAuth 的用戶端
 
 用戶端帶 `Authorization: Bearer <key>` 或 `X-API-Key`，比對用 `CryptographicOperations.FixedTimeEquals`
@@ -115,7 +122,6 @@ OAuth 和 key 用**不同網域**：OAuth 那個網域整個在 Access 後面，
 
 - 每次請求檢查檔案修改時間，有變就重讀，改完不用重啟
 - JSON 寫壞時沿用上一版，不會把所有人鎖在外面
-- log 只記名稱，不記 key
 
 Docker 掛載要掛**資料夾**不要掛單一檔案，很多編輯器存檔是整個換掉檔案，單檔掛載的容器會一直看到舊的
 
@@ -125,9 +131,7 @@ Docker 掛載要掛**資料夾**不要掛單一檔案，很多編輯器存檔是
 
 只能建一條、時間窗只能選 10 秒，我設每 10 秒 30 次
 
-踩到的坑：Field 選成 `URI Path` 再填網域，規則永遠比對不到，測了 70 次都沒被擋
-
-免費方案的下拉選單沒有 Hostname，最後用 Edit expression 改成比對路徑：
+免費方案的下拉選單沒有 Hostname，只能用 Edit expression 比對路徑：
 
 ```
 (http.request.uri.path in {"/" "/sse" "/message"})
@@ -149,39 +153,10 @@ options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(conte
 
 驗證 middleware 把名稱放進 `HttpContext.Items`，`UseRateLimiter()` 要放在它後面
 
-## 用 API 設定 Cloudflare
-
-後台要點的地方很多，改成用 API token 讓 AI agent 用 `curl` 設定
-
-| 坑 | 說明 |
-| --- | --- |
-| 權限勾成 Read | 讀得到、寫入回 `auth.forbidden` |
-| One-time PIN 早就存在 | 權限不夠時列表是空的，建立時才回 conflict |
-| Tunnel 設定是整份覆寫 | 先 GET 全部路由，只插一條新的再 PUT，不然其他服務會斷 |
-| DNS 權限沒生效 | 回 Authentication error，最後手動加 CNAME |
-| Token 沒有到期日 | 設定完就刪掉 |
-
-Token 存成檔案讓 agent 在指令裡讀，不要貼在對話裡
-
-## 怎麼讓別人用
-
-網址要不要公開在 README？
-
-使用者本來就要私訊申請，審核過才能登入，公開網址沒有實際好處，反而會有人拿去亂試
-
-最後 README 只寫「有架好的服務，私訊申請」，網址跟登入方式私訊給
-
-Discord 公告也只寫一句：私訊附上 email，開通後在 Claude / Duet / Muse 用 email 登入
-
-<p align="center">
-  <img src="../assets/img/MCP/remote-duet.png" alt="Claude Duet" height="560"/>
-  <img src="../assets/img/MCP/remote-muse.png" alt="Meta Muse" height="560"/>
-</p>
-
 ## 這樣算安全嗎
 
 工具都只查公開資料、不存使用者資料，最壞的情況是被拿去多查幾次
 
-再加上沒登入一律擋、每個人可以單獨停用，給朋友和頻道成員用夠了，README 也直接寫明這是輕量的自架專案，不保證可用時間
+再加上沒登入一律擋、每個人可以單獨停用，給朋友和頻道成員用夠了
 
 [GitHub：NetStoneMCP](https://github.com/dks50217/NetStoneMCP)，細節在 `docs/remote-access.md`
