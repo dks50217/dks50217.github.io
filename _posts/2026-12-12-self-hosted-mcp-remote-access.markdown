@@ -3,8 +3,8 @@ layout: post
 title: 讓 Meta Muse、Claude Duet 接上自架的 MCP Server：用 Cloudflare Access 做 OAuth 登入
 date: 2026-12-12 00:00:00 +0800
 description: 家裡 NAS 上的 FFXIV MCP Server 改成公開服務，讓 Meta Muse、Claude Duet 用 email 登入就能用
-img: mcp-ffxiv.png
-fig-caption: FFXIV 畫面
+img: MCP/mcp-remote-cover.png
+fig-caption: Claude Duet、Meta Muse 透過 Cloudflare Access 接上 NAS 上的 MCP Server
 tags: [MCP,.NET,Cloudflare,OAuth,Security]
 ---
 
